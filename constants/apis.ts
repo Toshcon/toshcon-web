@@ -1,0 +1,17 @@
+export const APIS = {
+  client: { auth: { login: "/api/auth/login" } },
+  server: {
+    auth: {
+      login: "/api/v1/auth/login",
+      refresh: "/api/v1/auth/refresh",
+      logout: "/api/v1/auth/logout",
+      forgotPassword: "/api/v1/auth/forgot-password",
+      resetPassword: "/api/v1/auth/reset-password",
+      signup: "/api/v1/auth/signup",
+      confirm: "/api/v1/auth/confirm",
+      resend: "/api/v1/auth/resend",
+      me: "/api/v1/auth/me",
+      onboarding: "/api/v1/auth/onboarding",
+    },
+  },
+} as const;

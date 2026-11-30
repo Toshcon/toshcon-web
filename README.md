@@ -1,36 +1,146 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Toshcon client web
 
-## Getting Started
+Next.js 16 client with standard Tailwind PostCSS processing and NextAuth v5 (5.0.0-beta.32) and a Cognito-backed
+Credentials provider. Uses the existing shadcn components and theme.
 
-First, run the development server:
+## Local setup
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+1. Run `npm install` in `client-web/` and `server/`.
+2. Use `.env.example` as a reference for `client-web/.env.local`. A local
+   `AUTH_SECRET` has been generated if no env file existed; keep it private and
+   stable. For a new installation, generate it with `openssl rand -base64 32`.
+3. Add Cognito settings to `server/.env`; use `client-web/.env.local` for the
+   NextAuth secret, app URL, and backend URL.
+   Missing backend Cognito settings return 503 when authentication is attempted. Never put secrets in `NEXT_PUBLIC_` variables.
+4. From `server/`, run `npm run dev` (port 4000).
+5. From `client-web/`, run `npm run dev` (port 3001). Admin uses port 3000.
+
+The same settings are needed in the deployed environments. Use HTTPS and
+the production application and backend origins in production.
+
+## Cognito user pool and app client
+
+All authentication screens are inside client-web. Cognito is called from the
+backend through the AWS SDK; there are no hosted sign-in or logout redirects.
+NextAuth's Credentials provider (named Cognito) validates credentials through
+the backend and creates its encrypted session cookie.
+
+Configure your app client in the Cognito console:
+
+- Enable **ALLOW_USER_PASSWORD_AUTH** under authentication flows. The form uses
+  Cognito `USER_PASSWORD_AUTH`. Keep token revocation enabled.
+- Enable self-service sign-up and email sign-in. Prefer case-insensitive email
+  usernames. Collect `email` and `name` and use email verification **codes**.
+- Configure the desired password policy and email delivery.
+- A confidential app client with a secret and a public client without a secret
+  are both supported. Set the secret only in `server/.env` when present.
+- Existing SMS, authenticator (TOTP), and email/SMS OTP sign-in challenges are
+  handled locally. A new-password-required challenge is supported when Cognito
+  does not require additional account attributes. Other enrollment/custom
+  challenges fail closed and require support; no hosted fallback is used.
+- Disable remembered-device tracking unless its enrollment flow is implemented.
+  SDK token refresh uses `GetTokensFromRefreshToken`; if rotation is enabled,
+  configure a retry grace period for concurrent refreshes.
+
+Set `COGNITO_REGION`, `COGNITO_USER_POOL_ID`, `COGNITO_CLIENT_ID`, and (when
+applicable) `COGNITO_CLIENT_SECRET` in `server/.env`. Set `CLIENT_ORIGIN` to
+`http://localhost:3001`. No AWS IAM access keys are needed by these operations.
+
+Client-web requires only `AUTH_SECRET`, `AUTH_URL`, and
+`NEXT_PUBLIC_SERVER_BASE_URL`. Previous `AUTH_COGNITO_*` values can remain in the
+env file but are no longer used for sign-in. A Cognito hosted domain, OAuth
+callback URL, and browser-based OAuth scopes are no longer required by this app.
+Use either `.env` or `.env.local`; duplicate entries in `.env.local` override
+`.env`, including empty entries.
+
+## Account flow
+
+1. `/auth/signup`: enter name, email, and password. The backend calls Cognito
+   SignUp. Passwords are sent only to Cognito, never saved in PostgreSQL or
+   browser storage.
+2. `/auth/verify`: confirm the emailed six-digit OTP, with a resend option.
+3. `/auth/signin`: enter email and password in the local form. NextAuth calls
+   the backend, Cognito validates the credentials, and NextAuth creates the
+   session. MFA codes are entered on the same page when required. Login submits
+   through the origin-checked `/api/auth/login` route, avoiding development
+   server-action argument logging of credentials.
+   `/auth/forgot-password` handles reset-code delivery and password reset locally.
+4. `/onboarding`: select Normal user, Dealer, OEM, EPC, or Other.
+   Other requires a description. Dealer/OEM/EPC require organisation name,
+   email, phone, address, city, state, postal code, and country; GST is optional.
+5. The backend saves the user and, if applicable, organisation atomically.
+   The account page then shows the saved details and verification status.
+
+The current database has no request-history table: business and account
+verification remain pending until reviewed. Onboarding completion and account
+verification are distinct. Registration does not grant verified status.
+
+All pages except the sign-in, sign-up, and OTP pages require a NextAuth session.
+`proxy.ts` handles the global sign-in gate. Put future application pages inside
+`app/(protected)/` so its server layout also enforces completed onboarding and
+active accounts. `/onboarding` requires authentication but permits incomplete
+profiles. NextAuth routes and Next.js static assets are exempt from page redirects.
+Sign-out clears the app session, attempts backend refresh-token revocation, and
+returns to the local sign-in page even if Cognito is unavailable.
+
+## API conventions and files
+
+- `constants/apis.ts`: grouped `APIS.server.auth` endpoints.
+- `env.ts` / `env.server.ts`: validated public and server-only configuration.
+- `lib/axios/clients.ts`: shared Axios client, base URL, timeout, and Accept header.
+- `services/server/auth.ts`: services use constants with Axios and validate
+  responses with Zod. Authenticated requests carry a Cognito access token.
+- `validations/`: input/response schemas and inferred types, exported via `index.ts`.
+- `auth.ts`: Cognito-backed Credentials provider, JWT sessions, refresh, and safe session fields.
+- `types/next-auth.d.ts`: session and JWT type extensions.
+- `components/auth/`: form components, separate from route files.
+
+API endpoints on the Express server:
+
+| Method | Endpoint | Access |
+| --- | --- | --- |
+| POST | `/api/v1/auth/login` | Public, rate limited |
+| POST | `/api/v1/auth/refresh` | Refresh-token authorized, rate limited |
+| POST | `/api/v1/auth/logout` | Refresh-token authorized, rate limited |
+| POST | `/api/v1/auth/forgot-password` | Public, rate limited |
+| POST | `/api/v1/auth/reset-password` | Email/code authorized, rate limited |
+| POST | `/api/v1/auth/signup` | Public, rate limited |
+| POST | `/api/v1/auth/confirm` | Public, rate limited |
+| POST | `/api/v1/auth/resend` | Public, rate limited |
+| GET | `/api/v1/auth/me` | Verified Cognito access token |
+| POST | `/api/v1/auth/onboarding` | Verified Cognito access token |
+
+Identity comes from a signed, unexpired, issuer/client-validated Cognito access
+token and GetUser, never a submitted email or user ID. Refresh tokens remain in
+NextAuth's encrypted HttpOnly cookie and are omitted from browser sessions.
+
+The existing `users.authClientId` property (legacy SQL column `auth0_client_id`)
+stores the Cognito `sub`. No tables or migrations were changed. Onboarding uses
+a transaction-scoped advisory lock on that subject to prevent duplicate retries.
+New organisation ownership applies only to a newly created organisation;
+matching names/emails do not automatically join existing organisations.
+Existing admin list endpoints retain their current access model; this change
+adds authentication for client-web and its own profile APIs.
+
+The public-auth rate limit uses per-process memory. For a multi-instance service,
+configure a shared store before relying on it as a distributed limit.
+
+## Verification
+
+```sh
+# client-web/
+npm run lint
+npm test
+npx next typegen
+npx tsc --noEmit
+npm run build
+
+# server/
+npm run build
+npm test
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
-
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
-
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Client tests cover onboarding validation and token refresh behavior. They use
+Node 22.18+ (or Node 24). Backend tests mock Cognito verification and database access. They do not create
+Cognito users, send OTPs, insert database records, or run migrations. A real
+Cognito end-to-end test requires configured pool/client/email delivery settings.
