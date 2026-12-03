@@ -3,6 +3,23 @@
 Next.js 16 client with standard Tailwind PostCSS processing and NextAuth v5 (5.0.0-beta.32) and a Cognito-backed
 Credentials provider. Uses the existing shadcn components and theme.
 
+## Organisation workflow
+
+Approved organisation admins can invite members from the dashboard, resend
+pending invitations, and revoke them. The invitee signs up/verifies with Cognito
+using the invited email, signs in, then accepts on `/invitations` or the
+onboarding page. Unlinked existing users also see received invitations in their
+dashboard. Acceptance adds member access without granting platform admin access
+or automatically approving the user account.
+
+Organisation approval, pending review, and rejection are displayed separately.
+Rejection includes the admin's reason. Dealers can submit corrected GST
+certificates to return a rejected organisation to pending review. The team UI
+shows email delivery failures separately from saved invitations and offers a
+resend action. Apply server migration `0003_organisation_workflows` before
+running this version. Configure SES keys and the public client link origin in
+the server environment; the client never receives mail credentials.
+
 ## Local setup
 
 1. Run `npm install` in `client-web/` and `server/`.
