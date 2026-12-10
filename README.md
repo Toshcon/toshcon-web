@@ -142,6 +142,22 @@ adds authentication for client-web and its own profile APIs.
 The public-auth rate limit uses per-process memory. For a multi-instance service,
 configure a shared store before relying on it as a distributed limit.
 
+## Product enquiries
+
+Signed-in users can add multiple products from the catalog or product details.
+`EnquiryProvider` uses React context and a reducer in the protected layout so
+the selection survives navigation between products, the account and `/checkout`.
+Selection is scoped to the signed-in user and resets on a full page reload.
+Checkout supports quantity changes, removal, an optional phone number, a subject
+and requirements. A successful submission clears the selection and displays the
+saved enquiry ID; failures retain the products for retry.
+
+The same-origin `POST /api/enquiries` proxy forwards the session token to the
+server. Customer identity and product details are resolved on the server;
+repeated submissions using the same request ID return the original enquiry.
+Submissions appear in the admin Enquiries tab. Apply the server's
+`0005_enquiry_items` migration before using this flow.
+
 ## Verification
 
 ```sh

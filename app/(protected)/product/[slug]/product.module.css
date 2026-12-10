@@ -1,0 +1,15 @@
+.description { overflow-wrap: anywhere; font-size: 0.875rem; line-height: 1.85; }
+.description p { margin: 0.75rem 0; }
+.description > :first-child { margin-top: 0; }
+.description > :last-child { margin-bottom: 0; }
+.description h1, .description h2, .description h3, .description h4, .description h5, .description h6 { margin: 1.25rem 0 0.5rem; font-weight: 600; line-height: 1.35; }
+.description h1 { font-size: 1.75rem; }
+.description h2 { font-size: 1.5rem; }
+.description h3 { font-size: 1.25rem; }
+.description h4 { font-size: 1.125rem; }
+.description ul, .description ol { margin: 0.75rem 0; padding-left: 1.5rem; }
+.description ul { list-style-type: disc; }
+.description ol { list-style-type: decimal; }
+.description li { margin: 0.25rem 0; }
+.description a { color: var(--primary); text-decoration: underline; text-underline-offset: 3px; }
+.description img { display: block; max-width: 100%; height: auto; margin: 1rem 0; border-radius: var(--radius); }
