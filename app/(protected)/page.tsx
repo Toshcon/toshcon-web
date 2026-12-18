@@ -15,7 +15,7 @@ async function Account() {
     <header className="flex flex-wrap items-start justify-between gap-4">
       <div><p className="text-sm font-semibold text-primary">Toshcon</p><h1 className="mt-2 text-2xl font-semibold">Welcome, {profile.name}</h1></div>
       <div className="flex flex-wrap items-center gap-2">
-        <nav aria-label="Main navigation" className="flex flex-wrap items-center gap-2"><Link href="/product" className={buttonVariants()}>Products</Link><EnquiryCheckoutLink /></nav>
+        <nav aria-label="Main navigation" className="flex flex-wrap items-center gap-2"><Link href="/product" className={buttonVariants()}>Products</Link><Link href="/careers" className={buttonVariants({ variant: "outline" })}>Careers</Link><EnquiryCheckoutLink /></nav>
         <form action={logout}><Button variant="outline" type="submit">Sign out</Button></form>
       </div>
     </header>

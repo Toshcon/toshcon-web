@@ -1,6 +1,11 @@
 export const APIS = {
-  client: { auth: { login: "/api/auth/login" } },
+  client: {
+    auth: { login: "/api/auth/login" },
+    careerAction: (id: string, action: "resume" | "apply") => `/api/careers/${id}/${action}`,
+  },
   server: {
+    careers: "/api/v1/catalog/careers",
+    careerAction: (id: string, action: "resume" | "apply") => `/api/v1/catalog/careers/${id}/${action}`,
     auth: {
       login: "/api/v1/auth/login",
       refresh: "/api/v1/auth/refresh",
