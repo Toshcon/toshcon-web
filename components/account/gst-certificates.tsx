@@ -37,8 +37,8 @@ export function GstCertificates() {
     event.preventDefault();
     if (busy || !files.length) return;
     setError(""); setMessage("");
-    const invalid = files.some((file) => !/\.(pdf|png|jpe?g|webp|gif|avif)$/i.test(file.name) || !file.size || file.size > (/\.pdf$/i.test(file.name) ? 5 : 2) * 1024 * 1024);
-    if (invalid) { setError("Choose non-empty PDF files up to 5 MB or supported images up to 2 MB each."); return; }
+    const invalid = files.some((file) => !/\.(pdf|png|jpe?g|webp|gif|avif)$/i.test(file.name) || !file.size || file.size > (/\.pdf$/i.test(file.name) ? 20 : 20) * 1024 * 1024);
+    if (invalid) { setError("Choose non-empty PDF files up to 20 MB or supported images up to 20 MB each."); return; }
     const form = event.currentTarget;
     setBusy(true);
     try {
@@ -67,7 +67,7 @@ export function GstCertificates() {
     <form onSubmit={submit} className="space-y-3">
       <label htmlFor="gst-files" className="block text-sm font-medium">Choose GST certificates</label>
       <Input id="gst-files" type="file" multiple accept=".pdf,.png,.jpg,.jpeg,.webp,.gif,.avif" disabled={busy} className="h-auto py-2" onChange={(event) => setFiles(Array.from(event.target.files ?? []))} />
-      <p className="text-xs text-muted-foreground">PDF up to 5 MB · PNG, JPG, WebP, GIF, AVIF up to 2 MB each</p>
+      <p className="text-xs text-muted-foreground">PDF up to 20 MB · PNG, JPG, WebP, GIF, AVIF up to 20 MB each</p>
       <Button type="submit" disabled={busy || !files.length}>{busy ? "Submitting…" : "Submit certificates for approval"}</Button>
     </form>
     {busy && <div className="space-y-2" role="status"><p className="text-sm">{currentFile} · {progress}%</p><progress aria-label="Certificate upload progress" className="w-full" value={progress} max={100} /></div>}
