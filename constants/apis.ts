@@ -4,6 +4,7 @@ export const APIS = {
     careerAction: (id: string, action: "resume" | "apply") => `/api/careers/${id}/${action}`,
   },
   server: {
+    pageSeo: "/api/v1/page-seo",
     careers: "/api/v1/catalog/careers",
     careerAction: (id: string, action: "resume" | "apply") => `/api/v1/catalog/careers/${id}/${action}`,
     auth: {
